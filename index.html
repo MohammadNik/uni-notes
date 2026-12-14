@@ -80,13 +80,36 @@ body.dark .feed{background:linear-gradient(135deg,#3a1052,#102a4d);border-color:
 body.dark .feed h2{color:#ffdf8a}body.dark .feed-item{background:rgba(255,255,255,.1);border-color:#ffffff2e}body.dark .feed-item b{color:#fff}
 body.dark #themeBtn{background:#2b0057;color:#fff;border-color:#ffffff44}
 body.dark .count{color:#ffdf8a}
-.modal{position:fixed;inset:0;background:rgba(60,40,20,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}.modal .box{background:#fffdf8;color:#4a3428;border-radius:22px;padding:22px;width:100%;max-width:440px;box-shadow:0 20px 50px rgba(0,0,0,.25)}body.dark .modal .box{background:#24104a;color:#fff}.modal textarea{width:100%}@keyframes pop{from{transform:scale(.92);opacity:0}}.modal .box{animation:pop .18s}</style></head><body><div class="psi">Ψ</div><button id="themeBtn" onclick="toggleTheme()" title="حالت شب">🌙</button><div class="wrap">
+.modal{position:fixed;inset:0;background:rgba(60,40,20,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}.modal .box{background:#fffdf8;color:#4a3428;border-radius:22px;padding:22px;width:100%;max-width:440px;box-shadow:0 20px 50px rgba(0,0,0,.25)}body.dark .modal .box{background:#24104a;color:#fff}.modal textarea{width:100%}@keyframes pop{from{transform:scale(.92);opacity:0}}.modal .box{animation:pop .18s}
+/* upload progress + admin */
+.upwrap{margin:12px 0}
+.upbar{height:16px;background:#f1e2cf;border:1px solid #ecd9c3;border-radius:99px;overflow:hidden}
+.upfill{height:100%;width:0;background:linear-gradient(90deg,#e0a458,#2a9d8f);border-radius:99px;transition:width .25s}
+.upfill.err{background:#e05252}
+.uptext{margin-top:6px;font-size:14px;font-weight:800;color:#8a5a33}
+body.dark .upbar{background:#ffffff22;border-color:#ffffff33}
+body.dark .uptext{color:#ffdf8a}
+.admin-row{display:flex;gap:8px;align-items:center;background:#fdf6ec;border:1px solid #ecd9c3;border-radius:14px;padding:10px 12px;margin:8px 0;flex-wrap:wrap}
+.admin-row .grow{flex:1;min-width:150px}
+body.dark .admin-row{background:rgba(0,0,0,.3);border-color:#ffffff26}
+button:disabled{opacity:.55;cursor:wait;transform:none}
+</style></head><body><div class="psi">Ψ</div><button id="themeBtn" onclick="toggleTheme()" title="حالت شب">🌙</button><div class="wrap">
 <header><div class="brain">🧠</div><h1>جزوه‌های روان‌شناسی Ψ</h1><div class="sub">جزوه‌هامون رو با هم شریک می‌شیم تا آخر ترم راحت باشیم</div></header>
 
 <div id="home"><div class="feed"><h2>✨ تازه‌ترین‌ها</h2><div id="feed"></div></div>
  <div class="bar"><input id="q" placeholder="🔍 جستجو تو درس‌ها، جزوه‌ها، نکته‌ها…"></div>
  <div class="grid" id="courses"></div>
  <div class="panel"><h2>⏳ شمارش معکوس امتحان</h2><div class="row"><select id="examCourse"></select><select id="examDay"></select><select id="examMonth"></select><select id="examYear"></select></div><p><button class="small" onclick="saveExam()">💾 ذخیره / ویرایش تاریخ</button> <button class="small ghost" onclick="clearExam()">حذف تاریخ</button></p><p class="count" id="countdown">تاریخ امتحان رو انتخاب کن</p></div>
+ <p style="text-align:center"><button class="ghost small" onclick="toggleAdmin()">⚙️ پنل مدیریت درس‌ها</button></p>
+ <div class="panel hidden" id="admin"><h2>⚙️ مدیریت درس‌ها</h2>
+  <div id="adminLogin"><p class="who">کد مدیریت رو بزن تا بتونی درس اضافه، ویرایش یا حذف کنی</p><div class="row"><input id="adminKey" type="tel" inputmode="numeric" placeholder="کد مدیریت"><button onclick="adminLogin()">ورود 🔑</button></div></div>
+  <div id="adminBody" class="hidden"><p class="who" id="adminMode"></p><div id="adminList"></div>
+   <h3 id="adminFormTitle">➕ درس جدید</h3>
+   <div class="row"><input id="aIcon" placeholder="آیکن (مثلاً 🧠)" style="flex:0 1 110px"><input id="aName" placeholder="اسم درس"></div>
+   <p><div class="row"><input id="aTeacher" placeholder="اسم استاد"><input id="aWhen" placeholder="روز و ساعت (مثلاً شنبه ۸ صبح)"></div></p>
+   <p><button onclick="saveCourse()">💾 ذخیره درس</button> <button class="ghost hidden" id="aCancel" onclick="cancelEditCourse()">انصراف از ویرایش</button></p>
+  </div>
+ </div>
 </div>
 
 <div id="course" class="hidden">
@@ -95,15 +118,15 @@ body.dark .count{color:#ffdf8a}
   <div class="tabs"><button class="tab on" data-t="notes" onclick="tab('notes',this)">📚 جزوه‌ها</button><button class="tab" data-t="tips" onclick="tab('tips',this)">💡 نکات مهم</button><button class="tab" data-t="exp" onclick="tab('exp',this)">📸 خاطرات</button></div>
   <div id="list"></div>
  </div>
- <div class="panel" id="formNotes"><h3>📤 جزوه بذار</h3><div class="row"><input id="nTitle" placeholder="عنوان جزوه"><input id="nName" placeholder="اسمت"></div><p><input type="file" id="nFile" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx"></p><button onclick="uploadNote()">آپلود جزوه 🚀</button></div>
+ <div class="panel" id="formNotes"><h3>📤 جزوه بذار</h3><div class="row"><input id="nTitle" placeholder="عنوان جزوه"><input id="nName" placeholder="اسمت"></div><p><input type="file" id="nFile" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx"></p><div class="upwrap hidden" id="nUpWrap"><div class="upbar"><div class="upfill" id="nUpFill"></div></div><div class="uptext" id="nUpText"></div></div><button id="nBtn" onclick="uploadNote()">آپلود جزوه 🚀</button></div>
  <div class="panel hidden" id="formTips"><h3>💡 نکته مهم بنویس</h3><div class="row"><input id="tTitle" placeholder="عنوان نکته"><input id="tName" placeholder="اسمت"></div><p><textarea id="tText" rows="4" placeholder="نکته‌ت رو بنویس…"></textarea></p><button onclick="postItem('tips')">ثبت نکته ✨</button></div>
- <div class="panel hidden" id="formExp"><h3>📸 عکس خاطره بذار</h3><div class="row"><input id="eTitle" placeholder="عنوان خاطره (اختیاری)"><input id="eName" placeholder="اسمت"></div><p><input type="file" id="eImg" accept="image/*"></p><button onclick="postPhoto()">ثبت خاطره 📸</button></div>
+ <div class="panel hidden" id="formExp"><h3>📸 عکس خاطره بذار</h3><div class="row"><input id="eTitle" placeholder="عنوان خاطره (اختیاری)"><input id="eName" placeholder="اسمت"></div><p><input type="file" id="eImg" accept="image/*"></p><div class="upwrap hidden" id="eUpWrap"><div class="upbar"><div class="upfill" id="eUpFill"></div></div><div class="uptext" id="eUpText"></div></div><button id="eBtn" onclick="postPhoto()">ثبت خاطره 📸</button></div>
 </div>
 <div id="viewer" class="hidden panel"><button class="ghost" onclick="closeViewer()">✕ بستن</button><h3 id="vTitle"></h3><div id="vBody"></div></div>
 </div><div id="toast"></div><div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
 <script>
 var BACKEND_URL="https://script.google.com/macros/s/AKfycbwVj0xMWdIPoxOl7b7RSUnlG3LZxYR8i8G6IEszGWpPB1r_Ga8T-41uJH-Y5bVWnNm3/exec"; /* بعد از دیپلوی بک‌اند، لینک وب‌اپ اینجا گذاشته می‌شود */
-var COURSES=[
+var DEFAULT_COURSES=[
 {id:"tahavoli",icon:"🦋",name:"کاربرد نظریه‌های تحولی",teacher:"سهیلا هاشمی",when:"شنبه ۸ صبح"},
 {id:"tarbiati",icon:"🌱",name:"روان‌شناسی تربیتی",teacher:"حبیب‌اللّه نادری",when:"شنبه ۱ بعد از ظهر"},
 {id:"bonyad",icon:"🏛️",name:"بنیادهای فلسفی نظریه‌های تربیتی",teacher:"گلاویز علیزاده",when:"یکشنبه ۱۰ صبح"},
@@ -111,6 +134,9 @@ var COURSES=[
 {id:"omumi",icon:"🧠",name:"روان‌شناسی عمومی",teacher:"حبیب‌اللّه نادری",when:"دوشنبه ۸ تا ۱۰ صبح"},
 {id:"motun",icon:"📖",name:"متون تخصصی روان‌شناسی",teacher:"حامد سرهنگ‌پور",when:"دوشنبه ۱۰ تا ۱۲"},
 {id:"daneshgah",icon:"🎓",name:"دانشگاه",teacher:"اخبار و خاطرات و نکات کلی دانشگاه",when:"همه با هم"}];
+var COURSES=JSON.parse(JSON.stringify(DEFAULT_COURSES));
+try{var _lc=JSON.parse(localStorage.getItem("uni_courses")||"null");if(_lc&&_lc.length)COURSES=_lc}catch(e){}
+function saveLocalCourses(){try{localStorage.setItem("uni_courses",JSON.stringify(COURSES))}catch(e){}}
 
 var AC=null;
 function tone(f,t0,d,type,g){var o=AC.createOscillator(),v=AC.createGain();o.type=type||"sine";o.frequency.value=f;v.gain.setValueAtTime(0.0001,AC.currentTime+t0);v.gain.exponentialRampToValueAtTime(g||0.12,AC.currentTime+t0+0.02);v.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+t0+d);o.connect(v);v.connect(AC.destination);o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+d+0.05)}
@@ -129,10 +155,10 @@ function renderCourses(){var q=document.getElementById("q").value.trim();
  document.getElementById("courses").innerHTML=COURSES.filter(function(c){
   if(q&&(c.name+c.teacher).indexOf(q)<0&&!data.notes.concat(data.tips,data.exp).some(function(x){return x.course===c.id&&(x.title+x.text).indexOf(q)>=0}))return false;
   return true}).map(function(c){
-  return '<div class="card" onclick="openCourse(\''+c.id+'\')"><div class="icon">'+c.icon+'</div><h2>'+c.name+'</h2><div class="meta">👨‍🏫 '+c.teacher+'<br>🗓️ '+c.when+'</div><div class="counts"><span class="chip">📚 '+fa(count(c.id,"notes"))+' جزوه</span><span class="chip">💡 '+fa(count(c.id,"tips"))+' نکته</span><span class="chip">📸 '+fa(count(c.id,"exp"))+' خاطره</span></div></div>'}).join("")||'<p>چیزی پیدا نشد 😕</p>'}
-function openCourse(id){cur=COURSES.filter(function(c){return c.id===id})[0];
+  return '<div class="card" onclick="openCourse(\''+c.id+'\')"><div class="icon">'+esc(c.icon)+'</div><h2>'+esc(c.name)+'</h2><div class="meta">👨‍🏫 '+esc(c.teacher)+'<br>🗓️ '+esc(c.when)+'</div><div class="counts"><span class="chip">📚 '+fa(count(c.id,"notes"))+' جزوه</span><span class="chip">💡 '+fa(count(c.id,"tips"))+' نکته</span><span class="chip">📸 '+fa(count(c.id,"exp"))+' خاطره</span></div></div>'}).join("")||'<p>چیزی پیدا نشد 😕</p>'}
+function openCourse(id){cur=COURSES.filter(function(c){return c.id===id})[0];if(!cur)return;
  document.getElementById("home").classList.add("hidden");document.getElementById("course").classList.remove("hidden");
- document.getElementById("cHead").innerHTML='<div style="font-size:44px">'+cur.icon+'</div><h2 style="margin:4px 0">'+cur.name+'</h2><div class="meta">👨‍🏫 '+cur.teacher+' &nbsp; 🗓️ '+cur.when+'</div>';
+ document.getElementById("cHead").innerHTML='<div style="font-size:44px">'+esc(cur.icon)+'</div><h2 style="margin:4px 0">'+esc(cur.name)+'</h2><div class="meta">👨‍🏫 '+esc(cur.teacher)+' &nbsp; 🗓️ '+esc(cur.when)+'</div>';
  tab("notes",document.querySelector('[data-t="notes"]'));window.scrollTo(0,0)}
 function goHome(){document.getElementById("course").classList.add("hidden");document.getElementById("home").classList.remove("hidden");renderCourses()}
 function tab(t,btn){curTab=t;var bs=document.querySelectorAll(".tab");for(var i=0;i<bs.length;i++)bs[i].classList.remove("on");btn.classList.add("on");
@@ -152,27 +178,59 @@ function viewFile(id){var x=data.notes.filter(function(n){return n.id===id})[0];
  document.getElementById("vBody").innerHTML=(x.type&&x.type.indexOf("image")===0)?'<img src="'+x.url+'" style="max-width:100%;border-radius:14px">':'<iframe src="'+x.url+'"></iframe>';
  document.getElementById("viewer").classList.remove("hidden");document.getElementById("viewer").scrollIntoView({behavior:"smooth"})}
 function closeViewer(){document.getElementById("viewer").classList.add("hidden");document.getElementById("vBody").innerHTML=""}
-function readFile(f,cb){var r=new FileReader();r.onload=function(){cb(r.result)};r.readAsDataURL(f)}
+function readFile(f,cb,onProg){var r=new FileReader();r.onprogress=function(e){if(onProg&&e.lengthComputable)onProg(e.loaded,e.total)};r.onload=function(){cb(r.result)};r.onerror=function(){cb(null)};r.readAsDataURL(f)}
 function saveLocal(){try{localStorage.setItem("uni_data",JSON.stringify(data))}catch(e){}}
-function send(payload,cb){if(!BACKEND_URL){cb(null);return}
+function send(payload,cb,onProg,onSent){if(!BACKEND_URL){cb(null);return}
  var x=new XMLHttpRequest();x.open("POST",BACKEND_URL,true);x.setRequestHeader("Content-Type","text/plain");
+ if(x.upload){x.upload.onprogress=function(e){if(onProg&&e.lengthComputable)onProg(e.loaded,e.total)};
+  x.upload.onload=function(){if(onSent)onSent()}}
  x.onload=function(){try{cb(JSON.parse(x.responseText))}catch(e){cb(null)}};x.onerror=function(){cb(null)};
  x.send(JSON.stringify(payload))}
 function uploadNote(){var t=document.getElementById("nTitle").value.trim(),f=document.getElementById("nFile").files[0];
- if(!t||!f){toast("عنوان و فایل رو انتخاب کن");return}toast("در حال آپلود… ⏳");playSound("upload");
- readFile(f,function(durl){var item={ts:Date.now(),id:"n"+Date.now(),course:cur.id,title:t,name:document.getElementById("nName").value.trim(),type:f.type,url:durl,text:""};
-  send({action:"upload",id:item.id,course:cur.id,title:t,name:item.name,type:f.type,data:durl},function(res){
-   if(res&&res.ok){item.url=res.url;toast("جزوه ذخیره شد ✅");playSound("success")}else toast("روی همین گوشی ذخیره شد 📱");
-   data.notes.push(item);saveLocal();renderList()})})}
+ if(uploading)return;
+ if(!t||!f){toast("عنوان و فایل رو انتخاب کن");return}
+ if(f.size>30*1024*1024){toast("فایل بزرگ‌تر از ۳۰ مگه، کوچیک‌ترش کن 🙏");return}
+ uploading=true;var btn=document.getElementById("nBtn");btn.disabled=true;btn.textContent="در حال آپلود… ⏳";playSound("upload");
+ setUp("n",1,"در حال خوندن فایل… "+fa(1)+"٪");
+ readFile(f,function(durl){
+  if(!durl){uploadFail("n",btn,"آپلود جزوه 🚀");return}
+  var item={ts:Date.now(),id:"n"+Date.now(),course:cur.id,title:t,name:document.getElementById("nName").value.trim(),type:f.type,url:"",text:""};
+  send({action:"upload",id:item.id,ts:item.ts,course:cur.id,title:t,name:item.name,type:f.type,data:durl},function(res){
+   uploading=false;btn.disabled=false;btn.textContent="آپلود جزوه 🚀";
+   if(res&&res.ok){item.url=res.url;data.notes.push(item);saveLocal();renderList();renderCourses();
+    setUp("n",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("n");toast("جزوه ذخیره شد ✅");playSound("success");
+    document.getElementById("nTitle").value="";document.getElementById("nFile").value=""}
+   else uploadFail("n",btn,"آپلود جزوه 🚀",true);
+  },function(loaded,total){var p=15+Math.round(loaded/total*80);
+   setUp("n",p,"در حال ارسال… "+fa(p)+"٪ ("+mb(loaded)+" از "+mb(total)+" مگابایت)")},
+  function(){setUp("n",97,"ارسال تموم شد، در حال ذخیره روی سرور… "+fa(97)+"٪")});
+ },function(loaded,total){var p=Math.max(1,Math.round(loaded/total*15));
+  setUp("n",p,"در حال خوندن فایل… "+fa(p)+"٪")})}
 function postItem(kind){var t=document.getElementById("tTitle").value.trim(),txt=document.getElementById("tText").value.trim();
  if(!t||!txt){toast("عنوان و متن رو بنویس");return}
  var item={ts:Date.now(),id:"tips"+Date.now(),course:cur.id,title:t,text:txt,name:document.getElementById("tName").value.trim(),img:""};
  send({action:"post",kind:"tips",item:item},function(res){playSound("success");toast(res&&res.ok?"ذخیره شد ✅":"روی همین گوشی ذخیره شد 📱")});
  data.tips.push(item);saveLocal();renderList()}
-function postPhoto(){var f=document.getElementById("eImg").files[0];if(!f){toast("یه عکس انتخاب کن 📸");return}toast("در حال آپلود… ⏳");playSound("upload");
- readFile(f,function(durl){var item={ts:Date.now(),id:"exp"+Date.now(),course:cur.id,title:document.getElementById("eTitle").value.trim()||"خاطره 📸",text:"",name:document.getElementById("eName").value.trim(),img:durl};
-  send({action:"post",kind:"exp",item:item},function(res){if(res&&res.ok&&res.img)item.img=res.img;playSound("success");toast(res&&res.ok?"خاطره ذخیره شد ✅":"روی همین گوشی ذخیره شد 📱");saveLocal();renderList()});
-  data.exp.push(item);saveLocal();renderList()})}
+function postPhoto(){var f=document.getElementById("eImg").files[0];
+ if(uploading)return;
+ if(!f){toast("یه عکس انتخاب کن 📸");return}
+ if(f.size>30*1024*1024){toast("عکس بزرگ‌تر از ۳۰ مگه، کوچیک‌ترش کن 🙏");return}
+ uploading=true;var btn=document.getElementById("eBtn");btn.disabled=true;btn.textContent="در حال آپلود… ⏳";playSound("upload");
+ setUp("e",1,"در حال خوندن عکس… "+fa(1)+"٪");
+ readFile(f,function(durl){
+  if(!durl){uploadFail("e",btn,"ثبت خاطره 📸");return}
+  var item={ts:Date.now(),id:"exp"+Date.now(),course:cur.id,title:document.getElementById("eTitle").value.trim()||"خاطره 📸",text:"",name:document.getElementById("eName").value.trim(),img:durl};
+  send({action:"post",kind:"exp",item:item},function(res){
+   uploading=false;btn.disabled=false;btn.textContent="ثبت خاطره 📸";
+   if(res&&res.ok){if(res.img)item.img=res.img;data.exp.push(item);saveLocal();renderList();renderCourses();
+    setUp("e",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("e");toast("خاطره ذخیره شد ✅");playSound("success");
+    document.getElementById("eTitle").value="";document.getElementById("eImg").value=""}
+   else uploadFail("e",btn,"ثبت خاطره 📸",true);
+  },function(loaded,total){var p=15+Math.round(loaded/total*80);
+   setUp("e",p,"در حال ارسال… "+fa(p)+"٪ ("+mb(loaded)+" از "+mb(total)+" مگابایت)")},
+  function(){setUp("e",97,"ارسال تموم شد، در حال ذخیره روی سرور… "+fa(97)+"٪")});
+ },function(loaded,total){var p=Math.max(1,Math.round(loaded/total*15));
+  setUp("e",p,"در حال خوندن عکس… "+fa(p)+"٪")})}
 function findItem(id){return data[curTab].filter(function(x){return x.id===id})[0]}
 function closeModal(){document.getElementById("modal").classList.add("hidden")}
 function openModal(h){document.getElementById("modalBox").innerHTML=h;document.getElementById("modal").classList.remove("hidden")}
@@ -189,10 +247,12 @@ function doDelete(id){playSound("delete");closeModal();
  data[curTab]=data[curTab].filter(function(y){return y.id!==id});saveLocal();renderList();renderCourses();
  send({action:"delete",kind:curTab,id:id},function(res){toast(res&&res.ok?"حذف شد 🗑️":"از همین گوشی حذف شد 📱")})}
 function load(){try{var d=JSON.parse(localStorage.getItem("uni_data")||"null");if(d)data=d}catch(e){}
- if(BACKEND_URL)send({action:"list"},function(res){if(res&&res.ok){data=res.data;saveLocal();renderCourses();if(cur)renderList()}});
+ if(BACKEND_URL)send({action:"list"},function(res){if(res&&res.ok){data=res.data;if(data.courses&&data.courses.length){COURSES=data.courses;saveLocalCourses();renderExamCourses()}saveLocal();renderCourses();if(cur)renderList()}});
  renderCourses()}
 document.getElementById("q").oninput=function(){renderCourses();if(cur&&!document.getElementById("course").classList.contains("hidden"))renderList()};
-var ec=document.getElementById("examCourse");ec.innerHTML=COURSES.map(function(c){return '<option value="'+c.id+'">'+c.name+'</option>'}).join("");
+var ec=document.getElementById("examCourse");
+function renderExamCourses(){var v=ec.value;ec.innerHTML=COURSES.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join("");if(v)ec.value=v}
+renderExamCourses();
 var MONTHS=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
 function opts(id,arr){document.getElementById(id).innerHTML=arr.map(function(v){return '<option value="'+v[0]+'">'+v[1]+'</option>'}).join("")}
 opts("examDay",Array.apply(null,{length:31}).map(function(_,i){return[i+1,fa(i+1)]}));
@@ -228,5 +288,76 @@ var _rc=renderCourses;renderCourses=function(){_rc();renderFeed()};
 function toggleTheme(){var d=document.body.classList.toggle("dark");try{localStorage.setItem("uni_theme",d?"dark":"light")}catch(e){}
  document.getElementById("themeBtn").textContent=d?"☀️":"🌙";playSound("tap")}
 try{if(localStorage.getItem("uni_theme")==="dark"){document.body.classList.add("dark");document.getElementById("themeBtn").textContent="☀️"}}catch(e){}
+/* ---- upload progress helpers ---- */
+var uploading=false;
+function mb(b){return fa((b/1048576).toFixed(1)).replace(".", "٫")}
+function setUp(prefix,pct,text,err){var w=document.getElementById(prefix+"UpWrap"),f=document.getElementById(prefix+"UpFill");
+ w.classList.remove("hidden");f.style.width=pct+"%";f.className="upfill"+(err?" err":"");
+ document.getElementById(prefix+"UpText").textContent=text}
+function hideUpSoon(prefix){setTimeout(function(){document.getElementById(prefix+"UpWrap").classList.add("hidden")},3000)}
+function uploadFail(prefix,btn,label,keepBtn){uploading=false;
+ if(!keepBtn){btn.disabled=false;btn.textContent=label}
+ setUp(prefix,100,"آپلود نشد 😕 اینترنت رو چک کن و دوباره بزن",true);
+ toast("آپلود نشد 😕 دوباره بزن")}
+
+/* ---- admin panel: add / edit / delete courses ---- */
+var adminKey="",adminShared=false,editingCourse=null;
+function toggleAdmin(){var a=document.getElementById("admin");a.classList.toggle("hidden");
+ if(!a.classList.contains("hidden"))a.scrollIntoView({behavior:"smooth"})}
+function faToEnDigits(str){return String(str).replace(/[۰-۹]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d)}).replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)})}
+function adminLogin(){var k=faToEnDigits(document.getElementById("adminKey").value).replace(/\s/g,"");
+ if(!k){toast("کد مدیریت رو بزن 🔑");return}
+ send({action:"adminCheck",key:k},function(res){
+  if(res&&res.ok){adminKey=k;adminShared=true;
+   document.getElementById("adminMode").textContent="متصل به سرور ✅ تغییرات درس‌ها برای همه اعمال می‌شه";}
+  else if(res&&res.error==="bad key"){toast("کد مدیریت اشتباهه 😕");return}
+  else{adminKey=k;adminShared=false;
+   document.getElementById("adminMode").textContent="⚠️ سرور جواب نداد (بک‌اند هنوز آپدیت نشده)؛ تغییرات فعلاً فقط روی همین گوشی ذخیره می‌شه";}
+  document.getElementById("adminLogin").classList.add("hidden");
+  document.getElementById("adminBody").classList.remove("hidden");
+  renderAdmin();playSound("success")})}
+function renderAdmin(){document.getElementById("adminList").innerHTML=COURSES.map(function(c,i){
+ return '<div class="admin-row"><div class="grow"><b>'+esc(c.icon)+" "+esc(c.name)+'</b><br><span class="who">'+esc(c.teacher)+" — "+esc(c.when)+'</span></div>'
+ +'<button class="small ghost" onclick="moveCourse(\''+c.id+'\',-1)" '+(i===0?"disabled":"")+'>⬆️</button>'
+ +'<button class="small ghost" onclick="moveCourse(\''+c.id+'\',1)" '+(i===COURSES.length-1?"disabled":"")+'>⬇️</button>'
+ +'<button class="small ghost" onclick="editCourse(\''+c.id+'\')">✏️ ویرایش</button>'
+ +'<button class="small ghost" onclick="deleteCourse(\''+c.id+'\')">🗑️ حذف</button></div>'}).join("")}
+function persistCourses(){saveLocalCourses();renderCourses();renderExamCourses();showCountdown();renderAdmin();
+ if(adminShared){send({action:"saveCourses",key:adminKey,courses:COURSES},function(res){
+   toast(res&&res.ok?"ذخیره شد و برای همه اعمال شد ✅":"روی گوشی ذخیره شد ولی سرور جواب نداد ⚠️");
+   if(res&&res.ok)playSound("success")})}
+ else toast("فقط روی همین گوشی ذخیره شد 📱")}
+function editCourse(id){var c=COURSES.filter(function(x){return x.id===id})[0];if(!c)return;
+ editingCourse=id;
+ document.getElementById("aIcon").value=c.icon;document.getElementById("aName").value=c.name;
+ document.getElementById("aTeacher").value=c.teacher;document.getElementById("aWhen").value=c.when;
+ document.getElementById("adminFormTitle").textContent="✏️ ویرایش درس: "+c.name;
+ document.getElementById("aCancel").classList.remove("hidden");
+ document.getElementById("aName").scrollIntoView({behavior:"smooth"})}
+function cancelEditCourse(){editingCourse=null;
+ ["aIcon","aName","aTeacher","aWhen"].forEach(function(id){document.getElementById(id).value=""});
+ document.getElementById("adminFormTitle").textContent="➕ درس جدید";
+ document.getElementById("aCancel").classList.add("hidden")}
+function saveCourse(){var name=document.getElementById("aName").value.trim();
+ if(!name){toast("اسم درس رو بنویس");return}
+ var vals={icon:document.getElementById("aIcon").value.trim()||"📚",name:name,
+  teacher:document.getElementById("aTeacher").value.trim()||"—",
+  when:document.getElementById("aWhen").value.trim()||"—"};
+ if(editingCourse){for(var i=0;i<COURSES.length;i++)if(COURSES[i].id===editingCourse){
+   vals.id=editingCourse;COURSES[i]=vals;break}}
+ else{vals.id="c"+Date.now();COURSES.push(vals)}
+ cancelEditCourse();persistCourses()}
+function moveCourse(id,dir){for(var i=0;i<COURSES.length;i++)if(COURSES[i].id===id){
+ var j=i+dir;if(j<0||j>=COURSES.length)return;
+ var tmp=COURSES[i];COURSES[i]=COURSES[j];COURSES[j]=tmp;break}
+ persistCourses()}
+function deleteCourse(id){var c=COURSES.filter(function(x){return x.id===id})[0];if(!c)return;
+ var n=count(id,"notes")+count(id,"tips")+count(id,"exp");
+ openModal('<h3>🗑️ حذف درس</h3><p>درس «'+esc(c.name)+'» حذف بشه؟'+(n?'\n'+fa(n)+' مورد داخلشه که دیگه نشون داده نمی‌شن.':'')+'</p><p><button onclick="doDeleteCourse(\''+id+'\')" style="background:#e05252;color:#fff">آره، حذف کن</button> <button class="ghost" onclick="closeModal()">نه، بمونه</button></p>')}
+function doDeleteCourse(id){playSound("delete");closeModal();
+ COURSES=COURSES.filter(function(c){return c.id!==id});
+ if(editingCourse===id)cancelEditCourse();
+ persistCourses()}
+
 load();
 </script></body></html>
