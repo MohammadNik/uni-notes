@@ -93,11 +93,9 @@ body.dark .uptext{color:#ffdf8a}
 .admin-row .grow{flex:1;min-width:150px}
 body.dark .admin-row{background:rgba(0,0,0,.3);border-color:#ffffff26}
 button:disabled{opacity:.55;cursor:wait;transform:none}
-.react{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.react button{background:#fffdf8;border:1.5px solid #ecd9c3;color:#7a4a35;box-shadow:none;padding:5px 11px;font-size:15px;border-radius:99px}
-.react button.on{background:#ffe3ec;border-color:#e63946}
-body.dark .react button{background:#ffffff1a;border-color:#ffffff33;color:#fff}
-body.dark .react button.on{background:#e6394655;border-color:#e63946}
+.replies{margin-top:10px;border-top:1px dashed #ecd9c3;padding-top:10px}
+.reply{background:#fffdf8;border:1px solid #ecd9c3;border-radius:12px;padding:8px 12px;margin:6px 0}
+body.dark .replies{border-color:#ffffff33}body.dark .reply{background:rgba(255,255,255,.08);border-color:#ffffff26}
 </style></head><body><div class="psi">Ψ</div><button id="themeBtn" onclick="toggleTheme()" title="حالت شب">🌙</button><div class="wrap">
 <header><div class="brain">🧠</div><h1>جزوه‌های روان‌شناسی Ψ</h1><div class="sub">جزوه‌هامون رو با هم شریک می‌شیم تا آخر ترم راحت باشیم</div></header>
 
@@ -150,10 +148,14 @@ function playSound(kind){try{AC=AC||new (window.AudioContext||window.webkitAudio
  if(kind==="success"){tone(659,0,.18);tone(784,.1,.18);tone(1047,.2,.3)}
  else if(kind==="upload"){tone(523,0,.15);tone(659,.09,.15);tone(784,.18,.22)}
  else if(kind==="delete"){tone(392,0,.15,"triangle",.08);tone(330,.1,.2,"triangle",.08)}
+ else if(kind==="reply"){tone(740,0,.12);tone(988,.08,.16)}
+ else if(kind==="open"){tone(523,0,.12);tone(784,.07,.18)}
+ else if(kind==="error"){tone(220,0,.2,"sawtooth",.05);tone(185,.12,.25,"sawtooth",.05)}
+ else if(kind==="edit"){tone(659,0,.1);tone(880,.07,.14)}
  else{tone(880,0,.09,"sine",.06);tone(1175,.05,.12,"sine",.04)}}catch(e){}}
 document.addEventListener("click",function(e){var t=e.target;while(t&&t!==document){if(t.tagName==="BUTTON"||(t.className&&String(t.className).indexOf("card")>=0)){playSound("tap");return}t=t.parentNode}});
 var cur=null,curTab="notes",data={notes:[],tips:[],exp:[],news:[]};
-var REACTS=["❤️","👍","😂","😮","👏","🔥"];
+var openReplies={};
 function fa(n){return String(n).replace(/\d/g,function(d){return "۰۱۲۳۴۵۶۷۸۹"[d]})}
 function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function toast(m){var t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},3200)}
@@ -166,7 +168,7 @@ function renderCourses(){var q=document.getElementById("q").value.trim();
   return '<div class="card" onclick="openCourse(\''+c.id+'\')"><div class="icon">'+esc(c.icon)+'</div><h2>'+esc(c.name)+'</h2><div class="meta">👨‍🏫 '+esc(c.teacher)+'<br>🗓️ '+esc(c.when)+'</div><div class="counts">'+chips+'</div></div>'}).join("")||'<p>چیزی پیدا نشد 😕</p>'}
 function clearForms(){["nTitle","nName","nFile","tTitle","tText","tName","eTitle","eName","eImg","kTitle","kName","kText","kFile"].forEach(function(id){var el=document.getElementById(id);if(el)el.value=""});
  ["n","e","k"].forEach(function(p){var w=document.getElementById(p+"UpWrap");if(w)w.classList.add("hidden")})}
-function openCourse(id){cur=COURSES.filter(function(c){return c.id===id})[0];if(!cur)return;clearForms();
+function openCourse(id){playSound("open");cur=COURSES.filter(function(c){return c.id===id})[0];if(!cur)return;clearForms();
  var tabs=cur.id==="daneshgah"?[["news","📰 اخبار"],["exp","📸 خاطرات"]]:[["notes","📚 جزوه‌ها"],["tips","💡 نکات مهم"],["exp","📸 خاطرات"]];
  document.getElementById("tabs").innerHTML=tabs.map(function(t,i){return '<button class="tab'+(i===0?" on":"")+'" data-t="'+t[0]+'" onclick="tab(\''+t[0]+'\',this)">'+t[1]+'</button>'}).join("");
  document.getElementById("home").classList.add("hidden");document.getElementById("course").classList.remove("hidden");
@@ -184,20 +186,25 @@ function renderList(){var q=document.getElementById("q").value.trim();
   if(x.img)h+='<img src="'+x.img+'">';
   if(x.url&&!(x.type&&x.type.indexOf("image")===0))h+='<p><button class="small" onclick="viewFile(\''+x.id+'\')">👀 دیدن فایل</button></p>';
   if(x.url&&x.type&&x.type.indexOf("image")===0)h+='<img src="'+x.url+'">';
-  h+=reactHtml(x);
-  h+='<p><button class="small ghost" onclick="editItem(\''+x.id+'\')">✏️ ویرایش</button> <button class="small ghost" onclick="deleteItem(\''+x.id+'\')">🗑️ حذف</button></p>';
+  var rc=(x.replies||[]).length;
+  h+='<p><button class="small ghost" onclick="editItem(\''+x.id+'\')">✏️ ویرایش</button> <button class="small ghost" onclick="deleteItem(\''+x.id+'\')">🗑️ حذف</button> <button class="small ghost" onclick="toggleReplies(\''+x.id+'\')">💬 پاسخ'+(rc?' ('+fa(rc)+')':'')+'</button></p>';
+  h+=repliesHtml(x);
   return h+'</div>'}).join(""):'<p style="opacity:.8">هنوز چیزی نیست، اولیش رو تو بذار ✨</p>'}
-function reactedSet(){try{return JSON.parse(localStorage.getItem("uni_reacted")||"{}")}catch(e){return{}}}
-function reactHtml(x){var r=x.reactions||{},mine=reactedSet();
- return '<div class="react">'+REACTS.map(function(e){var c=r[e]||0;
-  return '<button class="'+(mine[x.id+"|"+e]?"on":"")+'" onclick="react(\''+x.id+'\',\''+e+'\')">'+e+(c?" "+fa(c):"")+'</button>'}).join("")+'</div>'}
-function react(id,emoji){var x=findItem(id);if(!x)return;
- x.reactions=x.reactions||{};var mine=reactedSet(),key=id+"|"+emoji,delta=mine[key]?-1:1;
- if(mine[key])delete mine[key];else mine[key]=1;
- try{localStorage.setItem("uni_reacted",JSON.stringify(mine))}catch(e){}
- x.reactions[emoji]=Math.max(0,(x.reactions[emoji]||0)+delta);saveLocal();renderList();
- send({action:"react",kind:curTab,id:id,emoji:emoji,delta:delta},function(res){
-  if(res&&res.ok&&res.reactions){x.reactions=res.reactions;saveLocal();renderList()}})}
+function repliesHtml(x){if(!openReplies[x.id])return "";
+ var h='<div class="replies">';
+ (x.replies||[]).forEach(function(r){h+='<div class="reply"><b>'+esc(r.name||"بی‌نام")+'</b> <span class="who">'+esc(r.when||"")+'</span><p style="margin:4px 0">'+esc(r.text).replace(/\n/g,'<br>')+'</p><button class="small ghost" onclick="deleteReply(\''+x.id+'\',\''+r.id+'\')">🗑️</button></div>'});
+ h+='<div class="row"><input id="rName-'+x.id+'" placeholder="اسمت" style="flex:0 1 160px"><input id="rText-'+x.id+'" placeholder="پاسخت رو بنویس…"></div><p><button class="small" onclick="postReply(\''+x.id+'\')">ثبت پاسخ 💬</button></p></div>';
+ return h}
+function toggleReplies(id){openReplies[id]=!openReplies[id];renderList()}
+function postReply(id){var x=findItem(id);if(!x)return;
+ var txt=document.getElementById("rText-"+id).value.trim();
+ if(!txt){toast("پاسخت رو بنویس 💬");return}
+ var now=new Date(),reply={id:"r"+Date.now(),name:document.getElementById("rName-"+id).value.trim(),text:txt,ts:Date.now(),when:fa(now.getDate())+"/"+fa(now.getMonth()+1)};
+ x.replies=x.replies||[];x.replies.push(reply);saveLocal();renderList();playSound("reply");
+ send({action:"reply",kind:curTab,id:id,reply:reply},function(res){toast(res&&res.ok?"پاسخ ثبت شد 💬":"پاسخ روی همین گوشی ذخیره شد 📱")})}
+function deleteReply(id,rid){var x=findItem(id);if(!x)return;
+ x.replies=(x.replies||[]).filter(function(r){return r.id!==rid});saveLocal();renderList();
+ send({action:"deleteReply",kind:curTab,id:id,replyId:rid},function(res){toast(res&&res.ok?"پاسخ حذف شد 🗑️":"از همین گوشی حذف شد 📱")})}
 function viewFile(id){var x=data.notes.concat(data.news||[]).filter(function(n){return n.id===id})[0];if(!x)return;
  document.getElementById("vTitle").textContent=x.title;
  document.getElementById("vBody").innerHTML=(x.type&&x.type.indexOf("image")===0)?'<img src="'+x.url+'" style="max-width:100%;border-radius:14px">':'<iframe src="'+x.url+'"></iframe>';
@@ -209,8 +216,25 @@ function send(payload,cb,onProg,onSent){if(!BACKEND_URL){cb(null);return}
  var x=new XMLHttpRequest();x.open("POST",BACKEND_URL,true);x.setRequestHeader("Content-Type","text/plain");
  if(x.upload){x.upload.onprogress=function(e){if(onProg&&e.lengthComputable)onProg(e.loaded,e.total)};
   x.upload.onload=function(){if(onSent)onSent()}}
- x.onload=function(){try{cb(JSON.parse(x.responseText))}catch(e){cb(null)}};x.onerror=function(){cb(null)};
+ x.timeout=180000;x.onload=function(){try{cb(JSON.parse(x.responseText))}catch(e){cb(null)}};x.onerror=function(){cb(null)};x.ontimeout=function(){cb(null)};
  x.send(JSON.stringify(payload))}
+
+function chunkUpload(prefix,meta,durl,btn,label,onDone){
+ var b64=durl.split(",")[1]||"",CH=1500000,total=Math.max(1,Math.ceil(b64.length/CH)),uid="u"+Date.now()+Math.floor(Math.random()*1e6),i=0;
+ function fail(){uploading=false;btn.disabled=false;btn.textContent=label;uploadFail(prefix,btn,label,true)}
+ function next(){
+  if(i>=total){setUp(prefix,97,"ارسال تموم شد، در حال ذخیره روی سرور… "+fa(97)+"%".replace("%","٪"));
+   var fin={action:"uploadFinish",uploadId:uid,total:total};for(var k in meta)fin[k]=meta[k];
+   send(fin,function(res){uploading=false;btn.disabled=false;btn.textContent=label;
+    if(res&&res.ok)onDone(res);else fail()});return}
+  var part=b64.substr(i*CH,CH),tries=0;
+  (function attempt(){
+   send({action:"uploadChunk",uploadId:uid,index:i,data:part},function(res){
+    if(res&&res.ok){i++;var p=15+Math.round(i/total*80);
+     setUp(prefix,p,"در حال ارسال… "+fa(p)+"٪ ("+fa(i)+" از "+fa(total)+" بخش)");next()}
+    else if(++tries<3){setUp(prefix,15+Math.round(i/total*80),"دوباره تلاش می‌کنم… ("+fa(tries)+" از "+fa(3)+")");setTimeout(attempt,1500)}
+    else fail()})})()}
+ next()}
 function uploadNote(){var t=document.getElementById("nTitle").value.trim(),f=document.getElementById("nFile").files[0];
  if(uploading)return;
  if(!t||!f){toast("عنوان و فایل رو انتخاب کن");return}
@@ -220,15 +244,9 @@ function uploadNote(){var t=document.getElementById("nTitle").value.trim(),f=doc
  readFile(f,function(durl){
   if(!durl){uploadFail("n",btn,"آپلود جزوه 🚀");return}
   var item={ts:Date.now(),id:"n"+Date.now(),course:cur.id,title:t,name:document.getElementById("nName").value.trim(),type:f.type,url:"",text:""};
-  send({action:"upload",id:item.id,ts:item.ts,course:cur.id,title:t,name:item.name,type:f.type,data:durl},function(res){
-   uploading=false;btn.disabled=false;btn.textContent="آپلود جزوه 🚀";
-   if(res&&res.ok){item.url=res.url;data.notes.push(item);saveLocal();renderList();renderCourses();
-    setUp("n",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("n");toast("جزوه ذخیره شد ✅");playSound("success");
-    clearForms()}
-   else uploadFail("n",btn,"آپلود جزوه 🚀",true);
-  },function(loaded,total){var p=15+Math.round(loaded/total*80);
-   setUp("n",p,"در حال ارسال… "+fa(p)+"٪ ("+mb(loaded)+" از "+mb(total)+" مگابایت)")},
-  function(){setUp("n",97,"ارسال تموم شد، در حال ذخیره روی سرور… "+fa(97)+"٪")});
+  chunkUpload("n",{kind:"notes",id:item.id,ts:item.ts,course:cur.id,title:t,name:item.name,type:f.type},durl,btn,"آپلود جزوه 🚀",function(res){
+   item.url=res.url;data.notes.push(item);saveLocal();renderList();renderCourses();
+   setUp("n",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("n");toast("جزوه ذخیره شد ✅");playSound("success");clearForms()});
  },function(loaded,total){var p=Math.max(1,Math.round(loaded/total*15));
   setUp("n",p,"در حال خوندن فایل… "+fa(p)+"٪")})}
 function postItem(kind){var t=document.getElementById("tTitle").value.trim(),txt=document.getElementById("tText").value.trim();
@@ -249,14 +267,9 @@ function postNews(){var t=document.getElementById("kTitle").value.trim(),txt=doc
  readFile(f,function(durl){
   if(!durl){uploadFail("k",btn,"ثبت خبر 📰");return}
   var item={ts:Date.now(),id:"news"+Date.now(),course:cur.id,title:t||"خبر 📰",text:txt,name:name,type:f.type,url:"",img:""};
-  send({action:"upload",kind:"news",id:item.id,ts:item.ts,course:cur.id,title:item.title,text:txt,name:name,type:f.type,data:durl},function(res){
-   uploading=false;btn.disabled=false;btn.textContent="ثبت خبر 📰";
-   if(res&&res.ok){item.url=res.url;data.news.push(item);saveLocal();renderList();renderCourses();
-    setUp("k",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("k");toast("خبر ذخیره شد ✅");playSound("success");clearForms()}
-   else uploadFail("k",btn,"ثبت خبر 📰",true);
-  },function(loaded,total){var p=15+Math.round(loaded/total*80);
-   setUp("k",p,"در حال ارسال… "+fa(p)+"٪ ("+mb(loaded)+" از "+mb(total)+" مگابایت)")},
-  function(){setUp("k",97,"ارسال تموم شد، در حال ذخیره روی سرور… "+fa(97)+"٪")});
+  chunkUpload("k",{kind:"news",id:item.id,ts:item.ts,course:cur.id,title:item.title,text:txt,name:name,type:f.type},durl,btn,"ثبت خبر 📰",function(res){
+   item.url=res.url;data.news.push(item);saveLocal();renderList();renderCourses();
+   setUp("k",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("k");toast("خبر ذخیره شد ✅");playSound("success");clearForms()});
  },function(loaded,total){var p=Math.max(1,Math.round(loaded/total*15));
   setUp("k",p,"در حال خوندن فایل… "+fa(p)+"٪")})}
 function postPhoto(){var f=document.getElementById("eImg").files[0];
@@ -268,21 +281,15 @@ function postPhoto(){var f=document.getElementById("eImg").files[0];
  readFile(f,function(durl){
   if(!durl){uploadFail("e",btn,"ثبت خاطره 📸");return}
   var item={ts:Date.now(),id:"exp"+Date.now(),course:cur.id,title:document.getElementById("eTitle").value.trim()||"خاطره 📸",text:"",name:document.getElementById("eName").value.trim(),img:durl};
-  send({action:"post",kind:"exp",item:item},function(res){
-   uploading=false;btn.disabled=false;btn.textContent="ثبت خاطره 📸";
-   if(res&&res.ok){if(res.img)item.img=res.img;data.exp.push(item);saveLocal();renderList();renderCourses();
-    setUp("e",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("e");toast("خاطره ذخیره شد ✅");playSound("success");
-    clearForms()}
-   else uploadFail("e",btn,"ثبت خاطره 📸",true);
-  },function(loaded,total){var p=15+Math.round(loaded/total*80);
-   setUp("e",p,"در حال ارسال… "+fa(p)+"٪ ("+mb(loaded)+" از "+mb(total)+" مگابایت)")},
-  function(){setUp("e",97,"ارسال تموم شد، در حال ذخیره روی سرور… "+fa(97)+"٪")});
+  chunkUpload("e",{kind:"exp",id:item.id,ts:item.ts,course:cur.id,title:item.title,name:item.name,type:f.type},durl,btn,"ثبت خاطره 📸",function(res){
+   item.img=res.url;item.url=res.url;data.exp.push(item);saveLocal();renderList();renderCourses();
+   setUp("e",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("e");toast("خاطره ذخیره شد ✅");playSound("success");clearForms()});
  },function(loaded,total){var p=Math.max(1,Math.round(loaded/total*15));
   setUp("e",p,"در حال خوندن عکس… "+fa(p)+"٪")})}
 function findItem(id){return data[curTab].filter(function(x){return x.id===id})[0]}
 function closeModal(){document.getElementById("modal").classList.add("hidden")}
 function openModal(h){document.getElementById("modalBox").innerHTML=h;document.getElementById("modal").classList.remove("hidden")}
-function editItem(id){var x=findItem(id);if(!x)return;
+function editItem(id){var x=findItem(id);if(!x)return;playSound("edit");
  openModal('<h3>✏️ ویرایش</h3><p><input id="mTitle" placeholder="عنوان" value="'+esc(x.title).replace(/"/g,"&quot;")+'"></p>'+((curTab==="tips"||curTab==="news")?'<p><textarea id="mText" rows="5" placeholder="متن">'+esc(x.text)+'</textarea></p>':'')+'<p><input id="mName" placeholder="اسم" value="'+esc(x.name||"").replace(/"/g,"&quot;")+'"></p><p><button onclick="saveEdit(\''+id+'\')">💾 ذخیره</button> <button class="ghost" onclick="closeModal()">انصراف</button></p>')}
 function saveEdit(id){var x=findItem(id);if(!x){closeModal();return}
  x.title=document.getElementById("mTitle").value.trim()||x.title;
@@ -347,7 +354,7 @@ function hideUpSoon(prefix){setTimeout(function(){document.getElementById(prefix
 function uploadFail(prefix,btn,label,keepBtn){uploading=false;
  if(!keepBtn){btn.disabled=false;btn.textContent=label}
  setUp(prefix,100,"آپلود نشد 😕 اینترنت رو چک کن و دوباره بزن",true);
- toast("آپلود نشد 😕 دوباره بزن")}
+ toast("آپلود نشد 😕 دوباره بزن");playSound("error")}
 
 /* ---- admin panel: add / edit / delete courses ---- */
 var adminKey="",adminShared=false,editingCourse=null;
