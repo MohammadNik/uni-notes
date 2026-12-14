@@ -213,20 +213,42 @@ function viewFile(id){var x=data.notes.concat(data.news||[]).filter(function(n){
 function closeViewer(){document.getElementById("viewer").classList.add("hidden");document.getElementById("vBody").innerHTML=""}
 function readFile(f,cb,onProg){var r=new FileReader();r.onprogress=function(e){if(onProg&&e.lengthComputable)onProg(e.loaded,e.total)};r.onload=function(){cb(r.result)};r.onerror=function(){cb(null)};r.readAsDataURL(f)}
 function saveLocal(){try{localStorage.setItem("uni_data",JSON.stringify(data))}catch(e){}}
-function send(payload,cb,onProg,onSent){if(!BACKEND_URL){cb(null);return}
- var x=new XMLHttpRequest();x.open("POST",BACKEND_URL,true);x.setRequestHeader("Content-Type","text/plain");
+function send(payload,cb,onProg,onSent){if(!BACKEND_URL){cb({ok:false,error:"no backend"});return}
+ var x=new XMLHttpRequest(),done=false;
+ function fin(r){if(done)return;done=true;cb(r)}
+ x.open("POST",BACKEND_URL,true);x.setRequestHeader("Content-Type","text/plain;charset=utf-8");
  if(x.upload){x.upload.onprogress=function(e){if(onProg&&e.lengthComputable)onProg(e.loaded,e.total)};
   x.upload.onload=function(){if(onSent)onSent()}}
- x.timeout=180000;x.onload=function(){try{cb(JSON.parse(x.responseText))}catch(e){cb(null)}};x.onerror=function(){cb(null)};x.ontimeout=function(){cb(null)};
- x.send(JSON.stringify(payload))}
+ x.timeout=120000;
+ x.onload=function(){try{fin(JSON.parse(x.responseText))}catch(e){fin({ok:false,error:"پاسخ سرور خوانا نبود ("+x.status+")"})}};
+ x.onerror=function(){fin({ok:false,error:"ارتباط با سرور قطع شد"})};
+ x.ontimeout=function(){fin({ok:false,error:"سرور دیر جواب داد"})};
+ try{x.send(JSON.stringify(payload))}catch(e){fin({ok:false,error:"ارسال نشد"})}}
+function prepareFile(f,cb){ /* عکس رو قبل از آپلود کوچیک می‌کنه تا رو گوشی و نت ضعیف هم بره */
+ if(!f.type||f.type.indexOf("image/")!==0||f.type==="image/gif"||f.type==="image/svg+xml"||f.size<350*1024){readFile(f,function(d){cb(d,f.type)});return}
+ var url;try{url=URL.createObjectURL(f)}catch(e){readFile(f,function(d){cb(d,f.type)});return}
+ var img=new Image();
+ img.onload=function(){try{
+   var max=1600,sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+   var c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+   c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+   if(c.toBlob)c.toBlob(function(b){if(b&&b.size<f.size)readFile(b,function(d){cb(d,"image/jpeg")});
+     else readFile(f,function(d){cb(d,f.type)})},"image/jpeg",0.82);
+   else cb(c.toDataURL("image/jpeg",0.82),"image/jpeg");
+  }catch(e){readFile(f,function(d){cb(d,f.type)})}};
+ img.onerror=function(){URL.revokeObjectURL(url);readFile(f,function(d){cb(d,f.type)})};
+ img.src=url}
 
-function chunkUpload(prefix,meta,durl,btn,label,onDone){
- var b64=durl.split(",")[1]||"",CH=4000000,total=Math.max(1,Math.ceil(b64.length/CH)),uid="u"+Date.now()+Math.floor(Math.random()*1e6),done=0,nextI=0,failed=false;
- function fail(){if(failed)return;failed=true;uploading=false;btn.disabled=false;btn.textContent=label;uploadFail(prefix,btn,label,true)}
+function chunkUpload(prefix,meta,durl,btn,label,onDone,retrySmall){
+ var b64=durl.split(",")[1]||"",CH=retrySmall?200000:700000,total=Math.max(1,Math.ceil(b64.length/CH)),uid="u"+Date.now()+Math.floor(Math.random()*1e6),done=0,nextI=0,failed=false,lastErr="";
+ function fail(){if(failed)return;failed=true;
+  if(!retrySmall){setUp(prefix,50,"یه بار دیگه با تکه‌های کوچیک‌تر تلاش می‌کنم…");
+   chunkUpload(prefix,meta,durl,btn,label,onDone,true);return}
+  uploading=false;btn.disabled=false;btn.textContent=label;uploadFail(prefix,btn,label,true,lastErr)}
  function finish(){setUp(prefix,97,"ارسال تموم شد، در حال ذخیره روی سرور… "+fa(97)+"٪");
   var fin={action:"uploadFinish",uploadId:uid,total:total};for(var k in meta)fin[k]=meta[k];
-  send(fin,function(res){uploading=false;btn.disabled=false;btn.textContent=label;
-   if(res&&res.ok)onDone(res);else fail()})}
+  send(fin,function(res){if(res&&res.ok){uploading=false;btn.disabled=false;btn.textContent=label;onDone(res)}
+   else{lastErr=(res&&res.error)||"";fail()}})}
  function worker(){if(failed)return;if(nextI>=total){if(done>=total)finish();return}
   var i=nextI++,part=b64.substr(i*CH,CH),tries=0;
   (function attempt(){send({action:"uploadChunk",uploadId:uid,index:i,data:part},function(res){
@@ -234,18 +256,18 @@ function chunkUpload(prefix,meta,durl,btn,label,onDone){
    if(res&&res.ok){done++;var p=15+Math.round(done/total*80);
     setUp(prefix,p,"در حال ارسال… "+fa(p)+"٪ ("+fa(done)+" از "+fa(total)+" بخش)");
     if(done>=total)finish();else worker()}
-   else if(++tries<3){setTimeout(attempt,1500)}else fail()})})()}
- for(var w=0;w<Math.min(3,total);w++)worker()}
+   else{lastErr=(res&&res.error)||"";if(++tries<4){setTimeout(attempt,1200*tries)}else fail()}})})()}
+ for(var w=0;w<Math.min(2,total);w++)worker()}
 function uploadNote(){var t=document.getElementById("nTitle").value.trim(),f=document.getElementById("nFile").files[0];
  if(uploading)return;
  if(!t||!f){toast("عنوان و فایل رو انتخاب کن");return}
  if(f.size>30*1024*1024){toast("فایل بزرگ‌تر از ۳۰ مگه، کوچیک‌ترش کن 🙏");return}
  uploading=true;var btn=document.getElementById("nBtn");btn.disabled=true;btn.textContent="در حال آپلود… ⏳";playSound("upload");
  setUp("n",1,"در حال خوندن فایل… "+fa(1)+"٪");
- readFile(f,function(durl){
+ prepareFile(f,function(durl,ftype){
   if(!durl){uploadFail("n",btn,"آپلود جزوه 🚀");return}
-  var item={ts:Date.now(),id:"n"+Date.now(),course:cur.id,title:t,name:document.getElementById("nName").value.trim(),type:f.type,url:"",text:""};
-  chunkUpload("n",{kind:"notes",id:item.id,ts:item.ts,course:cur.id,title:t,name:item.name,type:f.type},durl,btn,"آپلود جزوه 🚀",function(res){
+  var item={ts:Date.now(),id:"n"+Date.now(),course:cur.id,title:t,name:document.getElementById("nName").value.trim(),type:ftype,url:"",text:""};
+  chunkUpload("n",{kind:"notes",id:item.id,ts:item.ts,course:cur.id,title:t,name:item.name,type:ftype},durl,btn,"آپلود جزوه 🚀",function(res){
    item.url=res.url;data.notes.push(item);saveLocal();renderList();renderCourses();
    setUp("n",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("n");toast("جزوه ذخیره شد ✅");playSound("success");clearForms()});
  },function(loaded,total){var p=Math.max(1,Math.round(loaded/total*15));
@@ -265,10 +287,10 @@ function postNews(){var t=document.getElementById("kTitle").value.trim(),txt=doc
  if(f.size>30*1024*1024){toast("فایل بزرگ‌تر از ۳۰ مگه، کوچیک‌ترش کن 🙏");return}
  uploading=true;var btn=document.getElementById("kBtn");btn.disabled=true;btn.textContent="در حال آپلود… ⏳";playSound("upload");
  setUp("k",1,"در حال خوندن فایل… "+fa(1)+"٪");
- readFile(f,function(durl){
+ prepareFile(f,function(durl,ftype){
   if(!durl){uploadFail("k",btn,"ثبت خبر 📰");return}
-  var item={ts:Date.now(),id:"news"+Date.now(),course:cur.id,title:t||"خبر 📰",text:txt,name:name,type:f.type,url:"",img:""};
-  chunkUpload("k",{kind:"news",id:item.id,ts:item.ts,course:cur.id,title:item.title,text:txt,name:name,type:f.type},durl,btn,"ثبت خبر 📰",function(res){
+  var item={ts:Date.now(),id:"news"+Date.now(),course:cur.id,title:t||"خبر 📰",text:txt,name:name,type:ftype,url:"",img:""};
+  chunkUpload("k",{kind:"news",id:item.id,ts:item.ts,course:cur.id,title:item.title,text:txt,name:name,type:ftype},durl,btn,"ثبت خبر 📰",function(res){
    item.url=res.url;data.news.push(item);saveLocal();renderList();renderCourses();
    setUp("k",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("k");toast("خبر ذخیره شد ✅");playSound("success");clearForms()});
  },function(loaded,total){var p=Math.max(1,Math.round(loaded/total*15));
@@ -290,10 +312,10 @@ function postPhoto(){var files=document.getElementById("eImg").files;
    return}
   var f=files[idx];
   setUp("e",Math.round(idx/files.length*90)+1,"عکس "+fa(idx+1)+" از "+fa(files.length)+" …");
-  readFile(f,function(durl){
+  prepareFile(f,function(durl,ftype){
    if(!durl){uploadFail("e",btn,"ثبت خاطره 📸");return}
    uploading=true;
-   chunkUpload("e",{kind:"exp",noItem:true,course:cur.id,title:title+"-"+(idx+1),name:name,type:f.type},durl,btn,"ثبت خاطره 📸",function(res){
+   chunkUpload("e",{kind:"exp",noItem:true,course:cur.id,title:title+"-"+(idx+1),name:name,type:ftype},durl,btn,"ثبت خاطره 📸",function(res){
     imgs.push(res.url);if(res.fileId)fileIds.push(res.fileId);idx++;uploading=true;btn.disabled=true;nextPhoto()});
   })}
  nextPhoto()}
@@ -362,9 +384,9 @@ function setUp(prefix,pct,text,err){var w=document.getElementById(prefix+"UpWrap
  w.classList.remove("hidden");f.style.width=pct+"%";f.className="upfill"+(err?" err":"");
  document.getElementById(prefix+"UpText").textContent=text}
 function hideUpSoon(prefix){setTimeout(function(){document.getElementById(prefix+"UpWrap").classList.add("hidden")},3000)}
-function uploadFail(prefix,btn,label,keepBtn){uploading=false;
+function uploadFail(prefix,btn,label,keepBtn,detail){uploading=false;
  if(!keepBtn){btn.disabled=false;btn.textContent=label}
- setUp(prefix,100,"آپلود نشد 😕 اینترنت رو چک کن و دوباره بزن",true);
+ setUp(prefix,100,"آپلود نشد 😕 "+(detail?detail+" — ":"")+"دوباره بزن",true);
  toast("آپلود نشد 😕 دوباره بزن");playSound("error")}
 
 /* ---- admin panel: add / edit / delete courses ---- */
