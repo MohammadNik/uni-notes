@@ -26,7 +26,9 @@ button:hover{transform:translateY(-2px)}
 .hidden{display:none!important}
 .panel{padding:20px;margin:16px 0}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.item{border-radius:18px;padding:16px;margin:12px 0}
+.item{border-radius:18px;padding:16px;margin:12px 0;scroll-margin-top:24px}
+.item.highlight{outline:3px solid #e63946;box-shadow:0 0 0 6px #e6394633,0 12px 30px #e6394640;animation:highlightPulse 1s ease-in-out 3}
+@keyframes highlightPulse{50%{outline-color:#ffcf3f;box-shadow:0 0 0 10px #ffcf3f44,0 12px 30px #ffcf3f55}}
 .item h3{margin:2px 0}.item img{max-width:100%;border-radius:14px;margin-top:10px}
 .who{opacity:.75;font-size:13px}
 iframe{width:100%;height:70vh;border:0;border-radius:16px;background:#fff}
@@ -158,6 +160,7 @@ var cur=null,curTab="notes",data={notes:[],tips:[],exp:[],news:[]};
 var openReplies={};
 function fa(n){return String(n).replace(/\d/g,function(d){return "۰۱۲۳۴۵۶۷۸۹"[d]})}
 function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function escAttr(s){return esc(s).replace(/"/g,"&quot;")}
 function toast(m){var t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},3200)}
 function count(id,k){return data[k].filter(function(x){return x.course===id}).length}
 function renderCourses(){var q=document.getElementById("q").value.trim();
@@ -181,7 +184,7 @@ function tab(t,btn){curTab=t;var bs=document.querySelectorAll(".tab");for(var i=
 function renderList(){var q=document.getElementById("q").value.trim();
  var arr=data[curTab].filter(function(x){return x.course===cur.id&&(!q||(x.title+x.text).indexOf(q)>=0)});
  document.getElementById("list").innerHTML=arr.length?arr.slice().reverse().map(function(x){
-  var h='<div class="item"><h3>'+esc(x.title)+'</h3><div class="who">✍️ '+esc(x.name||"بی‌نام")+'</div>';
+  var h='<div class="item" data-item-id="'+escAttr(x.id)+'"><h3>'+esc(x.title)+'</h3><div class="who">✍️ '+esc(x.name||"بی‌نام")+'</div>';
   if(x.text)h+='<p>'+esc(x.text).replace(/\n/g,"<br>")+'</p>';
   if(x.imgs&&x.imgs.length)h+='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">'+x.imgs.map(function(u){return '<img src="'+u+'" style="width:100%;height:180px;object-fit:cover;border-radius:12px">'}).join('')+'</div>';
   else if(x.img)h+='<img src="'+x.img+'">';
@@ -368,11 +371,26 @@ function clearExam(){localStorage.removeItem(examKey());showCountdown()}
 ec.onchange=showCountdown;showCountdown();
 
 function courseName(id){var c=COURSES.filter(function(x){return x.id===id})[0];return c?c.icon+" "+c.name:""}
+var feedItems=[];
+function openLatest(i){var o=feedItems[i];if(!o)return;
+ document.getElementById("q").value=""; /* جستجو نباید خود پیام رو مخفی کنه */
+ openCourse(o.x.course);
+ tab(o.tab,document.querySelector('[data-t="'+o.tab+'"]'));
+ setTimeout(function(){
+  var els=document.querySelectorAll("#list .item"),el=null;
+  for(var j=0;j<els.length;j++)if(els[j].getAttribute("data-item-id")===String(o.x.id)){el=els[j];break}
+  if(!el){toast("این پیام پیدا نشد 😕");return}
+  el.classList.add("highlight");
+  el.scrollIntoView({behavior:"smooth",block:"center"});
+  setTimeout(function(){if(el.classList.contains("highlight"))el.scrollIntoView({behavior:"smooth",block:"center"})},700); /* بعد از لود عکس‌ها جابه‌جا نشه */
+  setTimeout(function(){el.classList.remove("highlight")},3200);
+ },80)}
 function renderFeed(){var all=[];
  [["notes","📚 جزوه"],["tips","💡 نکته"],["exp","📸 خاطره"],["news","📰 خبر"]].forEach(function(k){data[k[0]].forEach(function(x){if(k[0]==="tips"&&x.course==="daneshgah")return;all.push({x:x,label:k[1],tab:k[0]})})});
  all.sort(function(a,b){return (b.x.ts||parseInt(String(b.x.id).replace(/\D/g,""))||0)-(a.x.ts||parseInt(String(a.x.id).replace(/\D/g,""))||0)});
- document.getElementById("feed").innerHTML=all.slice(0,6).map(function(o,i){
-  return '<div class="feed-item" onclick="openCourse(\''+o.x.course+'\');tab(\''+o.tab+'\',document.querySelector(\'[data-t="'+o.tab+'"]\'))"><div>'+o.label+'</div><div><b>'+esc(o.x.title||"")+'</b> '+(i<3?'<span class="new-badge">جدید</span>':"")+'<br><span>'+courseName(o.x.course)+(o.x.name?" — "+esc(o.x.name):"")+'</span></div></div>'}).join("")||'<p>هنوز چیزی اضافه نشده، اولیش رو تو بذار ✨</p>'}
+ feedItems=all.slice(0,6);
+ document.getElementById("feed").innerHTML=feedItems.map(function(o,i){
+  return '<div class="feed-item" onclick="openLatest('+i+')"><div>'+o.label+'</div><div><b>'+esc(o.x.title||"")+'</b> '+(i<3?'<span class="new-badge">جدید</span>':"")+'<br><span>'+courseName(o.x.course)+(o.x.name?" — "+esc(o.x.name):"")+'</span></div></div>'}).join("")||'<p>هنوز چیزی اضافه نشده، اولیش رو تو بذار ✨</p>'}
 var _rc=renderCourses;renderCourses=function(){_rc();renderFeed()};
 function toggleTheme(){var d=document.body.classList.toggle("dark");try{localStorage.setItem("uni_theme",d?"dark":"light")}catch(e){}
  document.getElementById("themeBtn").textContent=d?"☀️":"🌙";playSound("tap")}
