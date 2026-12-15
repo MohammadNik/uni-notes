@@ -131,7 +131,7 @@ body.dark .replies{border-color:#ffffff33}body.dark .reply{background:rgba(255,2
 <div id="viewer" class="hidden panel"><button class="ghost" onclick="closeViewer()">✕ بستن</button><h3 id="vTitle"></h3><div id="vBody"></div></div>
 </div><div id="toast"></div><div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
 <script>
-var APP_VERSION=20261214232500;
+var APP_VERSION=20261214234500;
 (function(){try{var x=new XMLHttpRequest();x.open("GET",location.pathname+"?v="+Date.now(),true);x.onload=function(){var m=x.responseText.match(/APP_VERSION=(\d+)/);if(m&&+m[1]>APP_VERSION&&sessionStorage.getItem("uv")!=m[1]){sessionStorage.setItem("uv",m[1]);location.reload()}};x.send()}catch(e){}})();
 var BACKEND_URL="https://script.google.com/macros/s/AKfycbwVj0xMWdIPoxOl7b7RSUnlG3LZxYR8i8G6IEszGWpPB1r_Ga8T-41uJH-Y5bVWnNm3/exec"; /* بعد از دیپلوی بک‌اند، لینک وب‌اپ اینجا گذاشته می‌شود */
 var DEFAULT_COURSES=[
@@ -221,14 +221,17 @@ function closeViewer(){document.getElementById("viewer").classList.add("hidden")
 function readFile(f,cb,onProg){var r=new FileReader();r.onprogress=function(e){if(onProg&&e.lengthComputable)onProg(e.loaded,e.total)};r.onload=function(){cb(r.result)};r.onerror=function(){cb(null)};r.readAsDataURL(f)}
 function saveLocal(){try{localStorage.setItem("uni_data",JSON.stringify(data))}catch(e){}}
 function jsonp(params,cb){var name="cb"+Date.now()+Math.floor(Math.random()*1e6),done=false;
- var fr=document.createElement("iframe");fr.style.display="none";
- function onMsg(e){if(!e.data||e.data.token!==name)return;fin(e.data.res)}
- function fin(r){if(done)return;done=true;window.removeEventListener("message",onMsg);try{fr.remove()}catch(e){}cb(r)}
+ function fin(r){if(done||!r||!r.ok)return;done=true;window.removeEventListener("message",onMsg);cb(r)}
+ function onMsg(e){if(e.data&&e.data.token===name)fin(e.data.res)}
  window.addEventListener("message",onMsg);
  var q=[];for(var k in params)q.push(encodeURIComponent(k)+"="+encodeURIComponent(params[k]));
- fr.src=BACKEND_URL+"?"+q.join("&")+"&frame=1&token="+name;
- setTimeout(function(){fin({ok:false,error:"ارتباط با سرور قطع شد"})},60000);
- document.body.appendChild(fr)}
+ var base=BACKEND_URL+"?"+q.join("&");
+ var fr=document.createElement("iframe");fr.style.display="none";fr.src=base+"&frame=1&token="+name;document.body.appendChild(fr);
+ window[name]=function(r){fin(r)};
+ var sc=document.createElement("script");sc.src=base+"&callback="+name;document.body.appendChild(sc);
+ try{var x=new XMLHttpRequest();x.open("GET",base,true);x.timeout=55000;
+  x.onload=function(){try{fin(JSON.parse(x.responseText))}catch(e){}};x.send()}catch(e){}
+ setTimeout(function(){if(!done){done=true;window.removeEventListener("message",onMsg);cb({ok:false,error:"ارتباط با سرور قطع شد"})}},60000)}
 function sendForm(payload,cb){var name="fr"+Date.now()+Math.floor(Math.random()*1e6),done=false,submitted=false;
  var fr=document.createElement("iframe");fr.name=name;fr.style.display="none";
  fr.onload=function(){if(!submitted||done)return;done=true;setTimeout(function(){try{fr.remove()}catch(e){}},500);cb({ok:true,blind:true})};
