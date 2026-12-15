@@ -131,7 +131,7 @@ body.dark .replies{border-color:#ffffff33}body.dark .reply{background:rgba(255,2
 <div id="viewer" class="hidden panel"><button class="ghost" onclick="closeViewer()">✕ بستن</button><h3 id="vTitle"></h3><div id="vBody"></div></div>
 </div><div id="toast"></div><div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
 <script>
-var APP_VERSION=20261214234500;
+var APP_VERSION=20261214235000;
 (function(){try{var x=new XMLHttpRequest();x.open("GET",location.pathname+"?v="+Date.now(),true);x.onload=function(){var m=x.responseText.match(/APP_VERSION=(\d+)/);if(m&&+m[1]>APP_VERSION&&sessionStorage.getItem("uv")!=m[1]){sessionStorage.setItem("uv",m[1]);location.reload()}};x.send()}catch(e){}})();
 var BACKEND_URL="https://script.google.com/macros/s/AKfycbwVj0xMWdIPoxOl7b7RSUnlG3LZxYR8i8G6IEszGWpPB1r_Ga8T-41uJH-Y5bVWnNm3/exec"; /* بعد از دیپلوی بک‌اند، لینک وب‌اپ اینجا گذاشته می‌شود */
 var DEFAULT_COURSES=[
@@ -269,7 +269,8 @@ function prepareFile(f,cb){ /* عکس رو قبل از آپلود کوچیک م�
  img.src=url}
 
 function chunkUpload(prefix,meta,durl,btn,label,onDone,retrySmall){
- var b64=durl.split(",")[1]||"",CH=retrySmall?200000:700000,total=Math.max(1,Math.ceil(b64.length/CH)),uid="u"+Date.now()+Math.floor(Math.random()*1e6),done=0,nextI=0,failed=false,lastErr="";
+ var b64=durl.split(",")[1]||"",CH=retrySmall?200000:700000,total=Math.max(1,Math.ceil(b64.length/CH)),uid="u"+Date.now()+Math.floor(Math.random()*1e6),done=0,nextI=0,failed=false,lastErr="",partLoaded={};
+ function prog(){var sum=0;for(var k in partLoaded)sum+=partLoaded[k];var p=Math.min(95,Math.round(sum/Math.max(1,b64.length)*95));setUp(prefix,Math.max(1,p),fa(Math.max(1,p))+"٪ آپلود شد")}
  function fail(){if(failed)return;failed=true;
   if(!retrySmall){setUp(prefix,50,fa(50)+"٪ آپلود شد");
    chunkUpload(prefix,meta,durl,btn,label,onDone,true);return}
@@ -291,10 +292,9 @@ function chunkUpload(prefix,meta,durl,btn,label,onDone,retrySmall){
   var i=nextI++,part=b64.substr(i*CH,CH),tries=0;
   (function attempt(){send({action:"uploadChunk",uploadId:uid,index:i,data:part},function(res){
    if(failed)return;
-   if(res&&res.ok){done++;var p=15+Math.round(done/total*80);
-    setUp(prefix,p,fa(p)+"٪ آپلود شد");
+   if(res&&res.ok){done++;partLoaded[i]=part.length;prog();
     if(done>=total)finish();else worker()}
-   else{lastErr=(res&&res.error)||"";if(++tries<4){setTimeout(attempt,1200*tries)}else fail()}})})()}
+   else{lastErr=(res&&res.error)||"";if(++tries<4){setTimeout(attempt,1200*tries)}else fail()}},function(loaded){partLoaded[i]=Math.min(part.length,loaded);prog()})})()}
  for(var w=0;w<Math.min(2,total);w++)worker()}
 function uploadNote(){var t=document.getElementById("nTitle").value.trim(),f=document.getElementById("nFile").files[0];
  if(uploading)return;
@@ -453,7 +453,10 @@ try{if(localStorage.getItem("uni_theme")==="dark"){document.body.classList.add("
 /* ---- upload progress helpers ---- */
 var uploading=false;
 function mb(b){return fa((b/1048576).toFixed(1)).replace(".", "٫")}
+var upPct={};
 function setUp(prefix,pct,text,err){var w=document.getElementById(prefix+"UpWrap"),f=document.getElementById(prefix+"UpFill");
+ if(pct<=1)upPct[prefix]=pct; else if(!err&&pct<(upPct[prefix]||0))pct=upPct[prefix]; else upPct[prefix]=pct;
+ if(!err)text=fa(pct)+"٪ آپلود شد"+(pct>=100?" ✅":"");
  w.classList.remove("hidden");f.style.width=pct+"%";f.className="upfill"+(err?" err":"");
  document.getElementById(prefix+"UpText").textContent=text}
 function hideUpSoon(prefix){setTimeout(function(){document.getElementById(prefix+"UpWrap").classList.add("hidden")},3000)}
