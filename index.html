@@ -131,7 +131,7 @@ body.dark .replies{border-color:#ffffff33}body.dark .reply{background:rgba(255,2
 <div id="viewer" class="hidden panel"><button class="ghost" onclick="closeViewer()">✕ بستن</button><h3 id="vTitle"></h3><div id="vBody"></div></div>
 </div><div id="toast"></div><div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
 <script>
-var APP_VERSION=20261214231000;
+var APP_VERSION=20261214231500;
 (function(){try{var x=new XMLHttpRequest();x.open("GET",location.pathname+"?v="+Date.now(),true);x.onload=function(){var m=x.responseText.match(/APP_VERSION=(\d+)/);if(m&&+m[1]>APP_VERSION&&sessionStorage.getItem("uv")!=m[1]){sessionStorage.setItem("uv",m[1]);location.reload()}};x.send()}catch(e){}})();
 var BACKEND_URL="https://script.google.com/macros/s/AKfycbwVj0xMWdIPoxOl7b7RSUnlG3LZxYR8i8G6IEszGWpPB1r_Ga8T-41uJH-Y5bVWnNm3/exec"; /* بعد از دیپلوی بک‌اند، لینک وب‌اپ اینجا گذاشته می‌شود */
 var DEFAULT_COURSES=[
@@ -162,6 +162,7 @@ document.addEventListener("click",function(e){var t=e.target;while(t&&t!==docume
 var cur=null,curTab="notes",data={notes:[],tips:[],exp:[],news:[]};
 var openReplies={};
 function fa(n){return String(n).replace(/\d/g,function(d){return "۰۱۲۳۴۵۶۷۸۹"[d]})}
+function imgUrl(u){var m=String(u||"").match(/[?&]id=([A-Za-z0-9_-]+)/);return m?"https://drive.google.com/thumbnail?id="+m[1]+"&sz=w1200":u}
 function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function escAttr(s){return esc(s).replace(/"/g,"&quot;")}
 function toast(m){var t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},3200)}
@@ -189,10 +190,10 @@ function renderList(){var q=document.getElementById("q").value.trim();
  document.getElementById("list").innerHTML=arr.length?arr.slice().reverse().map(function(x){
   var h='<div class="item" data-item-id="'+escAttr(x.id)+'"><h3>'+esc(x.title)+'</h3><div class="who">✍️ '+esc(x.name||"بی‌نام")+'</div>';
   if(x.text)h+='<p>'+esc(x.text).replace(/\n/g,"<br>")+'</p>';
-  if(x.imgs&&x.imgs.length)h+='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">'+x.imgs.map(function(u){return '<img src="'+u+'" style="width:100%;height:180px;object-fit:cover;border-radius:12px">'}).join('')+'</div>';
-  else if(x.img)h+='<img src="'+x.img+'">';
+  if(x.imgs&&x.imgs.length)h+='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">'+x.imgs.map(function(u){return '<img src="'+imgUrl(u)+'" style="width:100%;height:180px;object-fit:cover;border-radius:12px">'}).join('')+'</div>';
+  else if(x.img)h+='<img src="'+imgUrl(x.img)+'">';
   if(x.url&&!(x.type&&x.type.indexOf("image")===0))h+='<p><button class="small" onclick="viewFile(\''+x.id+'\')">👀 دیدن فایل</button></p>';
-  if(x.url&&x.type&&x.type.indexOf("image")===0&&!x.imgs&&x.url!==x.img)h+='<img src="'+x.url+'">';
+  if(x.url&&x.type&&x.type.indexOf("image")===0&&!x.imgs&&x.url!==x.img)h+='<img src="'+imgUrl(x.url)+'">';
   var rc=(x.replies||[]).length;
   h+='<p><button class="small ghost" onclick="editItem(\''+x.id+'\')">✏️ ویرایش</button> <button class="small ghost" onclick="deleteItem(\''+x.id+'\')">🗑️ حذف</button> <button class="small ghost" onclick="toggleReplies(\''+x.id+'\')">💬 پاسخ'+(rc?' ('+fa(rc)+')':'')+'</button></p>';
   h+=repliesHtml(x);
@@ -214,7 +215,7 @@ function deleteReply(id,rid){var x=findItem(id);if(!x)return;
  send({action:"deleteReply",kind:curTab,id:id,replyId:rid},function(res){toast(res&&res.ok?"پاسخ حذف شد 🗑️":"از همین گوشی حذف شد 📱")})}
 function viewFile(id){var x=data.notes.concat(data.news||[]).filter(function(n){return n.id===id})[0];if(!x)return;
  document.getElementById("vTitle").textContent=x.title;
- document.getElementById("vBody").innerHTML=(x.type&&x.type.indexOf("image")===0)?'<img src="'+x.url+'" style="max-width:100%;border-radius:14px">':'<iframe src="'+x.url+'"></iframe>';
+ document.getElementById("vBody").innerHTML=(x.type&&x.type.indexOf("image")===0)?'<img src="'+imgUrl(x.url)+'" style="max-width:100%;border-radius:14px">':'<iframe src="'+x.url+'"></iframe>';
  document.getElementById("viewer").classList.remove("hidden");document.getElementById("viewer").scrollIntoView({behavior:"smooth"})}
 function closeViewer(){document.getElementById("viewer").classList.add("hidden");document.getElementById("vBody").innerHTML=""}
 function readFile(f,cb,onProg){var r=new FileReader();r.onprogress=function(e){if(onProg&&e.lengthComputable)onProg(e.loaded,e.total)};r.onload=function(){cb(r.result)};r.onerror=function(){cb(null)};r.readAsDataURL(f)}
