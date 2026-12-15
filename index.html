@@ -131,7 +131,7 @@ body.dark .replies{border-color:#ffffff33}body.dark .reply{background:rgba(255,2
 <div id="viewer" class="hidden panel"><button class="ghost" onclick="closeViewer()">✕ بستن</button><h3 id="vTitle"></h3><div id="vBody"></div></div>
 </div><div id="toast"></div><div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
 <script>
-var APP_VERSION=20261214231500;
+var APP_VERSION=20261214232500;
 (function(){try{var x=new XMLHttpRequest();x.open("GET",location.pathname+"?v="+Date.now(),true);x.onload=function(){var m=x.responseText.match(/APP_VERSION=(\d+)/);if(m&&+m[1]>APP_VERSION&&sessionStorage.getItem("uv")!=m[1]){sessionStorage.setItem("uv",m[1]);location.reload()}};x.send()}catch(e){}})();
 var BACKEND_URL="https://script.google.com/macros/s/AKfycbwVj0xMWdIPoxOl7b7RSUnlG3LZxYR8i8G6IEszGWpPB1r_Ga8T-41uJH-Y5bVWnNm3/exec"; /* بعد از دیپلوی بک‌اند، لینک وب‌اپ اینجا گذاشته می‌شود */
 var DEFAULT_COURSES=[
@@ -221,13 +221,14 @@ function closeViewer(){document.getElementById("viewer").classList.add("hidden")
 function readFile(f,cb,onProg){var r=new FileReader();r.onprogress=function(e){if(onProg&&e.lengthComputable)onProg(e.loaded,e.total)};r.onload=function(){cb(r.result)};r.onerror=function(){cb(null)};r.readAsDataURL(f)}
 function saveLocal(){try{localStorage.setItem("uni_data",JSON.stringify(data))}catch(e){}}
 function jsonp(params,cb){var name="cb"+Date.now()+Math.floor(Math.random()*1e6),done=false;
- function fin(r){if(done)return;done=true;try{delete window[name]}catch(e){}cb(r)}
- window[name]=function(r){fin(r)};
+ var fr=document.createElement("iframe");fr.style.display="none";
+ function onMsg(e){if(!e.data||e.data.token!==name)return;fin(e.data.res)}
+ function fin(r){if(done)return;done=true;window.removeEventListener("message",onMsg);try{fr.remove()}catch(e){}cb(r)}
+ window.addEventListener("message",onMsg);
  var q=[];for(var k in params)q.push(encodeURIComponent(k)+"="+encodeURIComponent(params[k]));
- var sc=document.createElement("script");sc.src=BACKEND_URL+"?"+q.join("&")+"&callback="+name;
- sc.onerror=function(){fin({ok:false,error:"ارتباط با سرور قطع شد"})};
- setTimeout(function(){fin({ok:false,error:"سرور دیر جواب داد"})},60000);
- document.body.appendChild(sc)}
+ fr.src=BACKEND_URL+"?"+q.join("&")+"&frame=1&token="+name;
+ setTimeout(function(){fin({ok:false,error:"ارتباط با سرور قطع شد"})},60000);
+ document.body.appendChild(fr)}
 function sendForm(payload,cb){var name="fr"+Date.now()+Math.floor(Math.random()*1e6),done=false,submitted=false;
  var fr=document.createElement("iframe");fr.name=name;fr.style.display="none";
  fr.onload=function(){if(!submitted||done)return;done=true;setTimeout(function(){try{fr.remove()}catch(e){}},500);cb({ok:true,blind:true})};
@@ -455,7 +456,7 @@ function setUp(prefix,pct,text,err){var w=document.getElementById(prefix+"UpWrap
 function hideUpSoon(prefix){setTimeout(function(){document.getElementById(prefix+"UpWrap").classList.add("hidden")},3000)}
 function uploadFail(prefix,btn,label,keepBtn,detail){uploading=false;
  if(!keepBtn){btn.disabled=false;btn.textContent=label}
- setUp(prefix,100,"آپلود نشد 😕 "+(detail?detail+" — ":"")+"دوباره بزن",true);
+ setUp(prefix,100,"آپلود نشد 😕 دوباره بزن",true);
  toast("آپلود نشد 😕 دوباره بزن");playSound("error")}
 
 /* ---- admin panel: add / edit / delete courses ---- */
