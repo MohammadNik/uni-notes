@@ -217,7 +217,25 @@ function viewFile(id){var x=data.notes.concat(data.news||[]).filter(function(n){
 function closeViewer(){document.getElementById("viewer").classList.add("hidden");document.getElementById("vBody").innerHTML=""}
 function readFile(f,cb,onProg){var r=new FileReader();r.onprogress=function(e){if(onProg&&e.lengthComputable)onProg(e.loaded,e.total)};r.onload=function(){cb(r.result)};r.onerror=function(){cb(null)};r.readAsDataURL(f)}
 function saveLocal(){try{localStorage.setItem("uni_data",JSON.stringify(data))}catch(e){}}
+function jsonp(params,cb){var name="cb"+Date.now()+Math.floor(Math.random()*1e6),done=false;
+ function fin(r){if(done)return;done=true;try{delete window[name]}catch(e){}cb(r)}
+ window[name]=function(r){fin(r)};
+ var q=[];for(var k in params)q.push(encodeURIComponent(k)+"="+encodeURIComponent(params[k]));
+ var sc=document.createElement("script");sc.src=BACKEND_URL+"?"+q.join("&")+"&callback="+name;
+ sc.onerror=function(){fin({ok:false,error:"ارتباط با سرور قطع شد"})};
+ setTimeout(function(){fin({ok:false,error:"سرور دیر جواب داد"})},60000);
+ document.body.appendChild(sc)}
+function sendForm(payload,cb){var name="fr"+Date.now()+Math.floor(Math.random()*1e6),done=false,submitted=false;
+ var fr=document.createElement("iframe");fr.name=name;fr.style.display="none";
+ fr.onload=function(){if(!submitted||done)return;done=true;setTimeout(function(){try{fr.remove()}catch(e){}},500);cb({ok:true,blind:true})};
+ document.body.appendChild(fr);
+ var f=document.createElement("form");f.method="POST";f.action=BACKEND_URL;f.target=name;f.style.display="none";
+ var inp=document.createElement("input");inp.name="payload";inp.value=JSON.stringify(payload);f.appendChild(inp);
+ document.body.appendChild(f);submitted=true;f.submit();try{f.remove()}catch(e){}
+ setTimeout(function(){if(!done){done=true;cb({ok:false,error:"ارتباط با سرور قطع شد"})}},90000)}
 function send(payload,cb,onProg,onSent){if(!BACKEND_URL){cb({ok:false,error:"no backend"});return}
+ if(payload.action==="list"){jsonp({action:"list"},cb);return}
+ if(payload.action==="adminCheck"){jsonp({action:"adminCheck",key:payload.key},cb);return}
  var x=new XMLHttpRequest(),done=false;
  function fin(r){if(done)return;done=true;cb(r)}
  x.open("POST",BACKEND_URL,true);x.setRequestHeader("Content-Type","text/plain;charset=utf-8");
@@ -225,9 +243,9 @@ function send(payload,cb,onProg,onSent){if(!BACKEND_URL){cb({ok:false,error:"no 
   x.upload.onload=function(){if(onSent)onSent()}}
  x.timeout=120000;
  x.onload=function(){try{fin(JSON.parse(x.responseText))}catch(e){fin({ok:false,error:"پاسخ سرور خوانا نبود ("+x.status+")"})}};
- x.onerror=function(){fin({ok:false,error:"ارتباط با سرور قطع شد"})};
+ x.onerror=function(){if(done)return;done=true;sendForm(payload,cb)};
  x.ontimeout=function(){fin({ok:false,error:"سرور دیر جواب داد"})};
- try{x.send(JSON.stringify(payload))}catch(e){fin({ok:false,error:"ارسال نشد"})}}
+ try{x.send(JSON.stringify(payload))}catch(e){sendForm(payload,cb)}}
 function prepareFile(f,cb){ /* عکس رو قبل از آپلود کوچیک می‌کنه تا رو گوشی و نت ضعیف هم بره */
  if(!f.type||f.type.indexOf("image/")!==0||f.type==="image/gif"||f.type==="image/svg+xml"||f.size<350*1024){readFile(f,function(d){cb(d,f.type)});return}
  var url;try{url=URL.createObjectURL(f)}catch(e){readFile(f,function(d){cb(d,f.type)});return}
@@ -251,7 +269,16 @@ function chunkUpload(prefix,meta,durl,btn,label,onDone,retrySmall){
   uploading=false;btn.disabled=false;btn.textContent=label;uploadFail(prefix,btn,label,true,lastErr)}
  function finish(){setUp(prefix,97,"ارسال تموم شد، در حال ذخیره روی سرور… "+fa(97)+"٪");
   var fin={action:"uploadFinish",uploadId:uid,total:total};for(var k in meta)fin[k]=meta[k];
-  send(fin,function(res){if(res&&res.ok){uploading=false;btn.disabled=false;btn.textContent=label;onDone(res)}
+  send(fin,function(res){
+   if(res&&res.ok&&res.url){uploading=false;btn.disabled=false;btn.textContent=label;onDone(res)}
+   else if(res&&res.ok&&res.blind){var tries=0;(function poll(){send({action:"list"},function(lr){
+     var found=null;
+     if(lr&&lr.ok&&lr.data){var kind=meta.kind||"notes";
+      if(meta.noItem&&lr.data.uploads&&lr.data.uploads[meta.id])found=lr.data.uploads[meta.id];
+      else{var arr=lr.data[kind]||[];for(var i=0;i<arr.length;i++)if(arr[i].id===meta.id)found=arr[i]}}
+     if(found&&found.url){uploading=false;btn.disabled=false;btn.textContent=label;onDone({ok:true,url:found.url,fileId:found.fileId})}
+     else if(++tries<8)setTimeout(poll,3000);
+     else{lastErr="فایل رو سرور پیدا نشد";fail()}})})()}
    else{lastErr=(res&&res.error)||"";fail()}})}
  function worker(){if(failed)return;if(nextI>=total){if(done>=total)finish();return}
   var i=nextI++,part=b64.substr(i*CH,CH),tries=0;
@@ -319,7 +346,7 @@ function postPhoto(){var files=document.getElementById("eImg").files;
   prepareFile(f,function(durl,ftype){
    if(!durl){uploadFail("e",btn,"ثبت خاطره 📸");return}
    uploading=true;
-   chunkUpload("e",{kind:"exp",noItem:true,course:cur.id,title:title+"-"+(idx+1),name:name,type:ftype},durl,btn,"ثبت خاطره 📸",function(res){
+   chunkUpload("e",{kind:"exp",noItem:true,id:"up"+Date.now()+"_"+idx,course:cur.id,title:title+"-"+(idx+1),name:name,type:ftype},durl,btn,"ثبت خاطره 📸",function(res){
     imgs.push(res.url);if(res.fileId)fileIds.push(res.fileId);idx++;uploading=true;btn.disabled=true;nextPhoto()});
   })}
  nextPhoto()}
