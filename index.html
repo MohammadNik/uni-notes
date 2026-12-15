@@ -131,6 +131,8 @@ body.dark .replies{border-color:#ffffff33}body.dark .reply{background:rgba(255,2
 <div id="viewer" class="hidden panel"><button class="ghost" onclick="closeViewer()">✕ بستن</button><h3 id="vTitle"></h3><div id="vBody"></div></div>
 </div><div id="toast"></div><div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
 <script>
+var APP_VERSION=20261214231000;
+(function(){try{var x=new XMLHttpRequest();x.open("GET",location.pathname+"?v="+Date.now(),true);x.onload=function(){var m=x.responseText.match(/APP_VERSION=(\d+)/);if(m&&+m[1]>APP_VERSION&&sessionStorage.getItem("uv")!=m[1]){sessionStorage.setItem("uv",m[1]);location.reload()}};x.send()}catch(e){}})();
 var BACKEND_URL="https://script.google.com/macros/s/AKfycbwVj0xMWdIPoxOl7b7RSUnlG3LZxYR8i8G6IEszGWpPB1r_Ga8T-41uJH-Y5bVWnNm3/exec"; /* بعد از دیپلوی بک‌اند، لینک وب‌اپ اینجا گذاشته می‌شود */
 var DEFAULT_COURSES=[
 {id:"tahavoli",icon:"🦋",name:"کاربرد نظریه‌های تحولی",teacher:"سهیلا هاشمی",when:"شنبه ۸ صبح"},
@@ -264,10 +266,10 @@ function prepareFile(f,cb){ /* عکس رو قبل از آپلود کوچیک م�
 function chunkUpload(prefix,meta,durl,btn,label,onDone,retrySmall){
  var b64=durl.split(",")[1]||"",CH=retrySmall?200000:700000,total=Math.max(1,Math.ceil(b64.length/CH)),uid="u"+Date.now()+Math.floor(Math.random()*1e6),done=0,nextI=0,failed=false,lastErr="";
  function fail(){if(failed)return;failed=true;
-  if(!retrySmall){setUp(prefix,50,"یه بار دیگه با تکه‌های کوچیک‌تر تلاش می‌کنم…");
+  if(!retrySmall){setUp(prefix,50,fa(50)+"٪ آپلود شد");
    chunkUpload(prefix,meta,durl,btn,label,onDone,true);return}
   uploading=false;btn.disabled=false;btn.textContent=label;uploadFail(prefix,btn,label,true,lastErr)}
- function finish(){setUp(prefix,97,"ارسال تموم شد، در حال ذخیره روی سرور… "+fa(97)+"٪");
+ function finish(){setUp(prefix,97,fa(97)+"٪ آپلود شد");
   var fin={action:"uploadFinish",uploadId:uid,total:total};for(var k in meta)fin[k]=meta[k];
   send(fin,function(res){
    if(res&&res.ok&&res.url){uploading=false;btn.disabled=false;btn.textContent=label;onDone(res)}
@@ -285,7 +287,7 @@ function chunkUpload(prefix,meta,durl,btn,label,onDone,retrySmall){
   (function attempt(){send({action:"uploadChunk",uploadId:uid,index:i,data:part},function(res){
    if(failed)return;
    if(res&&res.ok){done++;var p=15+Math.round(done/total*80);
-    setUp(prefix,p,"در حال ارسال… "+fa(p)+"٪ ("+fa(done)+" از "+fa(total)+" بخش)");
+    setUp(prefix,p,fa(p)+"٪ آپلود شد");
     if(done>=total)finish();else worker()}
    else{lastErr=(res&&res.error)||"";if(++tries<4){setTimeout(attempt,1200*tries)}else fail()}})})()}
  for(var w=0;w<Math.min(2,total);w++)worker()}
@@ -294,15 +296,15 @@ function uploadNote(){var t=document.getElementById("nTitle").value.trim(),f=doc
  if(!t||!f){toast("عنوان و فایل رو انتخاب کن");return}
  if(f.size>30*1024*1024){toast("فایل بزرگ‌تر از ۳۰ مگه، کوچیک‌ترش کن 🙏");return}
  uploading=true;var btn=document.getElementById("nBtn");btn.disabled=true;btn.textContent="در حال آپلود… ⏳";playSound("upload");
- setUp("n",1,"در حال خوندن فایل… "+fa(1)+"٪");
+ setUp("n",1,fa(1)+"٪ آپلود شد");
  prepareFile(f,function(durl,ftype){
   if(!durl){uploadFail("n",btn,"آپلود جزوه 🚀");return}
   var item={ts:Date.now(),id:"n"+Date.now(),course:cur.id,title:t,name:document.getElementById("nName").value.trim(),type:ftype,url:"",text:""};
   chunkUpload("n",{kind:"notes",id:item.id,ts:item.ts,course:cur.id,title:t,name:item.name,type:ftype},durl,btn,"آپلود جزوه 🚀",function(res){
    item.url=res.url;data.notes.push(item);saveLocal();renderList();renderCourses();
-   setUp("n",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("n");toast("جزوه ذخیره شد ✅");playSound("success");clearForms()});
+   setUp("n",100,fa(100)+"٪ آپلود شد ✅");hideUpSoon("n");toast("جزوه ذخیره شد ✅");playSound("success");clearForms()});
  },function(loaded,total){var p=Math.max(1,Math.round(loaded/total*15));
-  setUp("n",p,"در حال خوندن فایل… "+fa(p)+"٪")})}
+  setUp("n",p,fa(p)+"٪ آپلود شد")})}
 function postItem(kind){var t=document.getElementById("tTitle").value.trim(),txt=document.getElementById("tText").value.trim();
  if(!t||!txt){toast("عنوان و متن رو بنویس");return}
  var item={ts:Date.now(),id:"tips"+Date.now(),course:cur.id,title:t,text:txt,name:document.getElementById("tName").value.trim(),img:""};
@@ -317,15 +319,15 @@ function postNews(){var t=document.getElementById("kTitle").value.trim(),txt=doc
   data.news.push(item);saveLocal();clearForms();renderList();renderCourses();return}
  if(f.size>30*1024*1024){toast("فایل بزرگ‌تر از ۳۰ مگه، کوچیک‌ترش کن 🙏");return}
  uploading=true;var btn=document.getElementById("kBtn");btn.disabled=true;btn.textContent="در حال آپلود… ⏳";playSound("upload");
- setUp("k",1,"در حال خوندن فایل… "+fa(1)+"٪");
+ setUp("k",1,fa(1)+"٪ آپلود شد");
  prepareFile(f,function(durl,ftype){
   if(!durl){uploadFail("k",btn,"ثبت خبر 📰");return}
   var item={ts:Date.now(),id:"news"+Date.now(),course:cur.id,title:t||"خبر 📰",text:txt,name:name,type:ftype,url:"",img:""};
   chunkUpload("k",{kind:"news",id:item.id,ts:item.ts,course:cur.id,title:item.title,text:txt,name:name,type:ftype},durl,btn,"ثبت خبر 📰",function(res){
    item.url=res.url;data.news.push(item);saveLocal();renderList();renderCourses();
-   setUp("k",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("k");toast("خبر ذخیره شد ✅");playSound("success");clearForms()});
+   setUp("k",100,fa(100)+"٪ آپلود شد ✅");hideUpSoon("k");toast("خبر ذخیره شد ✅");playSound("success");clearForms()});
  },function(loaded,total){var p=Math.max(1,Math.round(loaded/total*15));
-  setUp("k",p,"در حال خوندن فایل… "+fa(p)+"٪")})}
+  setUp("k",p,fa(p)+"٪ آپلود شد")})}
 function postPhoto(){var files=document.getElementById("eImg").files;
  if(uploading)return;
  if(!files.length){toast("یه عکس انتخاب کن 📸");return}
@@ -338,11 +340,11 @@ function postPhoto(){var files=document.getElementById("eImg").files;
    send({action:"post",kind:"exp",item:item},function(res){
     uploading=false;btn.disabled=false;btn.textContent="ثبت خاطره 📸";
     if(res&&res.ok){data.exp.push(item);saveLocal();renderList();renderCourses();
-     setUp("e",100,"آپلود تموم شد ✅ "+fa(100)+"٪");hideUpSoon("e");toast("خاطره ذخیره شد ✅");playSound("success");clearForms()}
+     setUp("e",100,fa(100)+"٪ آپلود شد ✅");hideUpSoon("e");toast("خاطره ذخیره شد ✅");playSound("success");clearForms()}
     else uploadFail("e",btn,"ثبت خاطره 📸")});
    return}
   var f=files[idx];
-  setUp("e",Math.round(idx/files.length*90)+1,"عکس "+fa(idx+1)+" از "+fa(files.length)+" …");
+  setUp("e",Math.round(idx/files.length*90)+1,fa(Math.round(idx/files.length*90)+1)+"٪ آپلود شد");
   prepareFile(f,function(durl,ftype){
    if(!durl){uploadFail("e",btn,"ثبت خاطره 📸");return}
    uploading=true;
